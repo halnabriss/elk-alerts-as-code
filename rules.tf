@@ -78,3 +78,53 @@ resource "elasticstack_kibana_alerting_rule" "payments_api_latency" {
     }
   }
 }
+
+resource "elasticstack_kibana_alerting_rule" "orders_api_error_logs" {
+  rule_id      = "1bcb0ed4-3f02-4fbf-ba5e-f84db3eb72b1"
+  name         = "orders-api - error logs"
+  consumer     = "alerts"
+  rule_type_id = ".es-query"
+  interval     = "1m"
+  enabled      = true
+  tags         = ["logs", "orders-api"]
+
+  params = jsonencode({
+    searchType = "searchSource"
+    searchConfiguration = {
+      index = elasticstack_kibana_data_view.logs.data_view.id
+      query = {
+        language = "kuery"
+        query    = "container.name : *orders-api* and app.LogLevel : \"Error\""
+      }
+    }
+    timeField                  = "@timestamp"
+    timeWindowSize             = 5
+    timeWindowUnit             = "m"
+    aggType                    = "count"
+    groupBy                    = "all"
+    thresholdComparator        = ">"
+    threshold                  = [30]
+    size                       = 100
+    excludeHitsFromPreviousRun = false
+  })
+
+  actions {
+    id    = elasticstack_kibana_action_connector.alert_index.connector_id
+    group = "query matched"
+
+    params = jsonencode({
+      documents = [{
+        rule       = "{{rule.name}}"
+        title      = "{{context.title}}"
+        message    = "{{context.message}}"
+        error_logs = "{{context.value}}"
+        conditions = "{{context.conditions}}"
+      }]
+    })
+
+    frequency {
+      summary     = false
+      notify_when = "onActionGroupChange"
+    }
+  }
+}
