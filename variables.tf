@@ -8,6 +8,11 @@ variable "env" {
   }
 }
 
+variable "apm_environment" {
+  type        = string
+  description = "The service.environment value the APM agents send in this environment (dev / production)"
+}
+
 variable "kibana_url" {
   type        = string
   description = "Kibana base URL for this environment"
